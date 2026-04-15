@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto space-y-8 animate-fade-in">
+    <header>
+        <h2 class="text-3xl font-bold">Analytics & Insights</h2>
+        <p class="text-white/60">Detailed look at your financial habits.</p>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Weekly Trends -->
+        <div class="glass-card p-8">
+            <h3 class="text-xl font-bold mb-6">Weekly Spending Trend</h3>
+            <div class="relative h-72">
+                <canvas id="weeklyChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Category Pie -->
+        <div class="glass-card p-8">
+            <h3 class="text-xl font-bold mb-6">Category Distribution</h3>
+            <div class="relative h-72">
+                <canvas id="categoryChartAnalytics"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Insights Section -->
+    <div class="glass-card p-8">
+        <h3 class="text-xl font-bold mb-6">Smart Insights 🤖</h3>
+        <div id="insightsList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="p-6 bg-white/5 rounded-2xl animate-pulse">
+                <div class="h-4 bg-white/10 rounded w-3/4 mb-4"></div>
+                <div class="h-4 bg-white/10 rounded w-1/2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    fetch('/api/stats')
+        .then(res => res.json())
+        .then(data => {
+            // Category Distribution
+            const ctxPie = document.getElementById('categoryChartAnalytics').getContext('2d');
+            new Chart(ctxPie, {
+                type: 'pie',
+                data: {
+                    labels: data.cat_labels,
+                    datasets: [{
+                        data: data.cat_values,
+                        backgroundColor: ['#8b5cf6', '#ec4899', '#14b8a6', '#f59e0b', '#3b82f6'],
+                        borderColor: 'transparent'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right', labels: { color: 'white' } }
+                    }
+                }
+            });
+
+            // Weekly Trend (Real data from backend)
+            const ctxTrend = document.getElementById('weeklyChart').getContext('2d');
+            new Chart(ctxTrend, {
+                type: 'bar',
+                data: {
+                    labels: data.weekly_labels,
+                    datasets: [{
+                        label: 'Spending',
+                        data: data.weekly_values,
+                        backgroundColor: 'rgba(139, 92, 246, 0.5)',
+                        borderColor: '#8b5cf6',
+                        borderWidth: 2,
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { color: 'rgba(255,255,255,0.05)' } },
+                        x: { ticks: { color: 'rgba(255,255,255,0.5)' }, grid: { display: false } }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+
+            // Generate Smart Insights
+            const insightsContainer = document.getElementById('insightsList');
+            insightsContainer.innerHTML = '';
+            
+            const maxVal = Math.max(...data.cat_values, 0);
+            const maxCat = data.cat_labels[data.cat_values.indexOf(maxVal)] || 'None';
+            
+            const insights = [
+                { 
+                    title: "Peak Spending", 
+                    text: maxVal > 0 ? `You spent the most on **${maxCat}**. Try setting a category limit.` : "No spending recorded yet. Start tracking to see insights!",
+                    icon: "🔥"
+                },
+                { 
+                    title: "Efficiency", 
+                    text: "You can save up to 10% by tracking every small transaction.",
+                    icon: "💡"
+                },
+                { 
+                    title: "Weekly Outlook", 
+                    text: data.weekly_values.reduce((a, b) => a + b, 0) > 1000 ? "Your weekly spending is higher than average." : "You're doing great this week!",
+                    icon: "🎯"
+                }
+            ];
+            
+            insights.forEach(insight => {
+                const div = document.createElement('div');
+                div.className = "p-6 bg-white/5 rounded-2xl hover:bg-white/10 transition-colors";
+                div.innerHTML = `
+                    <div class="text-3xl mb-4">${insight.icon}</div>
+                    <h4 class="font-bold mb-2">${insight.title}</h4>
+                    <p class="text-sm text-white/60">${insight.text}</p>
+                `;
+                insightsContainer.appendChild(div);
+            });
+        });
+</script>
+{% endblock %}

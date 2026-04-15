@@ -1,0 +1,92 @@
+// Theme Persistence & Logic
+function initTheme() {
+    const themeToggle = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const themeLabel = document.getElementById('themeLabel');
+    
+    let currentTheme = localStorage.getItem('theme') || 'dark';
+    
+    const applyTheme = (theme) => {
+        if (theme === 'light') {
+            document.documentElement.classList.add('light-mode');
+            document.body.classList.replace('bg-slate-900', 'bg-slate-50');
+            document.body.classList.replace('text-white', 'text-slate-900');
+            themeIcon.className = 'fas fa-sun';
+            themeLabel.innerText = 'Light Mode';
+        } else {
+            document.documentElement.classList.remove('light-mode');
+            document.body.classList.replace('bg-slate-50', 'bg-slate-900');
+            document.body.classList.replace('text-slate-900', 'text-white');
+            themeIcon.className = 'fas fa-moon';
+            themeLabel.innerText = 'Dark Mode';
+        }
+    };
+
+    // Initial apply
+    applyTheme(currentTheme);
+
+    themeToggle.addEventListener('click', () => {
+        currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+        localStorage.setItem('theme', currentTheme);
+        applyTheme(currentTheme);
+        showToast(`Switched to ${currentTheme} mode!`, 'success');
+    });
+}
+
+// Toast Notifications
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toastContainer');
+    if (!container) return;
+    
+    const toast = document.createElement('div');
+    toast.className = `p-4 rounded-xl shadow-2xl border backdrop-blur-md transition-all duration-500 transform translate-y-[-20px] opacity-0 ${
+        type === 'success' ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-400' : 'bg-red-500/20 border-red-500/50 text-red-500'
+    }`;
+    
+    toast.innerHTML = `
+        <div class="flex items-center space-x-3">
+            <i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-triangle'}"></i>
+            <span class="font-medium">${message}</span>
+        </div>
+    `;
+    
+    container.appendChild(toast);
+    
+    // Trigger animation
+    setTimeout(() => {
+        toast.classList.remove('translate-y-[-20px]', 'opacity-0');
+    }, 10);
+    
+    setTimeout(() => {
+        toast.classList.add('translate-y-[-20px]', 'opacity-0');
+        setTimeout(() => toast.remove(), 500);
+    }, 4000);
+}
+
+// Robot Interactivity
+function initRobot() {
+    const robotWidget = document.getElementById('robotWidget');
+    if (!robotWidget) return;
+    
+    robotWidget.addEventListener('click', () => {
+        const bubble = document.getElementById('speechBubble');
+        bubble.classList.toggle('hidden');
+        
+        const messages = [
+            "Tracking small expenses is the key to big savings! 📉",
+            "Checking your Analytics helps you spend smarter. 📊",
+            "Need to reset your budget? Head over to Settings! ⚙️",
+            "You're doing great with your tracking today! 🌟",
+            "Did you know? Financial freedom starts with a single step. 🚀"
+        ];
+        
+        const msgEl = document.getElementById('robotMessage');
+        msgEl.innerText = messages[Math.floor(Math.random() * messages.length)];
+    });
+}
+
+// Initialize everything
+document.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    initRobot();
+});
